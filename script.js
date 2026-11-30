@@ -195,25 +195,7 @@ const SITE_GROUPS = [
       },
     ],
   },
-  {
-    // コネクトバトル(2026-10-22追加)。アベンチュリンをキャラとして解放する。
-    // まだ一般には出さない(visibleRoles のロールの人にだけ表示。ロールは sharedUserRoles)
-    siteKey: 'connect',
-    siteNameKey: 'siteConnect',
-    headerBg: '#f3e5f5', // うっすら紫
-    items: [
-      {
-        id: 'connect_aventurine_unlock',
-        perkField: 'aventurineUnlocked',
-        perkType: 'flag',
-        cost: 500,
-        maxRedemptions: 1,
-        visibleRoles: ['admin', 'debugger'],
-        titleKey: 'itemConnectAventurineTitle',
-        descKey: 'itemConnectAventurineDesc',
-      },
-    ],
-  },
+  // コネクトバトルの「アベンチュリン解放」(2026-10-22〜、管理者・デバッガーだけに表示)は、2026-11-30 にコネバトのガチャ(SSR)へ移したので外した
   {
     siteKey: 'friendBoard',
     siteNameKey: 'siteFriendBoard',
