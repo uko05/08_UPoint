@@ -1250,8 +1250,8 @@ const LOT = {
     pool: '賞金の合計', first: '1等の賞金', tickets: '全体の口数', myTickets: '購入口数', people: '参加者',
     note: '（開いた時点の数字です）',
     carriedIn: '前の回からの持ち越し（口数・賞金）を含みます',
-    minPeople: '参加者が8人以下の回は抽選せず、口数と賞金をそのまま次の回へ持ち越します。', mine: 'あなたの口数', chance: '1等に当たる確率の目安',
-    prizes: '1等 1人：賞金の60%＋2,000UP＋願いの結晶2個 ／ 2等 2人：15%＋1,000UPずつ＋結晶1個 ／ 3等 5人：2%＋500UPずつ。当たるのは1人1つまで。',
+    minPeople: '参加者が8人以下の回は抽選せず、口数と賞金をそのまま次の回へ持ち越します。', mine: 'あなたの口数', chance: '1等に当たる確率の目安', noFirst: '対象外（前回1等のため）',
+    prizes: '1等 1人：賞金の60%＋2,000UP＋願いの結晶2個 ／ 2等 2人：15%＋1,000UPずつ＋結晶1個 ／ 3等 5人：2%＋500UPずつ。当たるのは1人1つまで。前回1等の人は、続けて1等には当たりません（2等・3等は対象）。',
     rule: `1口${LOTTERY_PRICE}UP（${LOTTERY_POOL_PER}UPが賞金に）。1人${LOTTERY_CAP}口まで、何回でも分けて買えます。`,
     buy: (n) => `${n}口買う（${n * LOTTERY_PRICE}UP）`, closed: '販売は締め切りました。結果発表をお待ちください。',
     confirm: (n) => `UP宝くじを${n}口（${n * LOTTERY_PRICE}UP）買いますか？\n買ったあとの払い戻しはできません。`,
@@ -1267,8 +1267,8 @@ const LOT = {
     pool: 'Total prize', first: '1st prize', tickets: 'Tickets sold', myTickets: 'Your tickets', people: 'Players',
     note: '(as of when you opened this tab)',
     carriedIn: 'Includes tickets and prize carried over from the previous round',
-    minPeople: 'If 8 or fewer people join, the draw is carried over to the next round with all tickets and the prize.', mine: 'Your tickets', chance: 'Chance of 1st prize',
-    prizes: '1st (1): 60% + 2,000 UP + 2 Wish Crystals / 2nd (2): 15% + 1,000 UP each + 1 crystal / 3rd (5): 2% + 500 UP each. One prize per person.',
+    minPeople: 'If 8 or fewer people join, the draw is carried over to the next round with all tickets and the prize.', mine: 'Your tickets', chance: 'Chance of 1st prize', noFirst: 'Not eligible (1st prize last round)',
+    prizes: '1st (1): 60% + 2,000 UP + 2 Wish Crystals / 2nd (2): 15% + 1,000 UP each + 1 crystal / 3rd (5): 2% + 500 UP each. One prize per person. The previous 1st-prize winner cannot win 1st again this round (2nd/3rd still possible).',
     rule: `${LOTTERY_PRICE} UP per ticket (${LOTTERY_POOL_PER} UP goes to the prize). Up to ${LOTTERY_CAP} tickets per person.`,
     buy: (n) => `Buy ${n} (${n * LOTTERY_PRICE} UP)`, closed: 'Sales are closed. Please wait for the results.',
     confirm: (n) => `Buy ${n} UP Lottery ticket(s) for ${n * LOTTERY_PRICE} UP?\nNo refunds.`,
@@ -1405,7 +1405,9 @@ function renderLottery() {
   const afford = Math.floor((latestUkoPoints || 0) / LOTTERY_PRICE);
   const maxQty = Math.max(0, Math.min(left, afford));
   lotteryState.qty = Math.min(Math.max(1, lotteryState.qty), Math.max(1, maxQty));
-  const chance = total > 0 && lotteryState.mine > 0 ? `${(lotteryState.mine / total * 100).toFixed(1)}%` : '–';
+  // 2026-12-04: 前回1等の人は1等の抽選から外れる(サーバーが ukoLotteryConfig/main.lastFirstWinner に書く)
+  const noFirst = !!lotteryCfg.lastFirstWinner && lotteryCfg.lastFirstWinner === getUserId();
+  const chance = noFirst ? t.noFirst : total > 0 && lotteryState.mine > 0 ? `${(lotteryState.mine / total * 100).toFixed(1)}%` : '–';
   // 2026-11-19: 割合に、運営の上乗せ(1等+2000・2等+1000・3等+500)を足す。サーバー(lottery.js の TIERS)と同じ
   const p1 = Math.floor(pool * 0.60) + 2000, p2 = Math.floor(pool * 0.15) + 1000, p3 = Math.floor(pool * 0.02) + 500;
   // 2026-11-17: 買う所を上に。賞金は1等を大きく(balance-sectionと同じ見せ方)、その下に2等を2つ横並び、さらに下に3等
