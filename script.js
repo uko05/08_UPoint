@@ -212,6 +212,23 @@ const SITE_GROUPS = [
       },
     ],
   },
+  // UPチンチロ(28_UpChinchiro、2026-12-06追加)。使うのはサーバー(24_AccountCenter/functions/chinchiro.js)で、
+  // sitePerks.chinchiro.{customRate|autoGames|boost10|boost100} を見る(オート・排出率アップは1試合ごとに1減る)
+  {
+    siteKey: 'chinchiro',
+    siteNameKey: 'siteChinchiro',
+    headerBg: '#f3e5d0', // うっすら茶
+    items: [
+      { id: 'chinchiro_custom_rate', perkField: 'customRate', perkType: 'flag', cost: 500, maxRedemptions: 1, logType: 'chinchiroItemBuy',
+        titleKey: 'itemChinchiroCustomRateTitle', descKey: 'itemChinchiroCustomRateDesc' },
+      { id: 'chinchiro_auto', perkField: 'autoGames', amount: 10, cost: 100, maxRedemptions: null, logType: 'chinchiroItemBuy',
+        titleKey: 'itemChinchiroAutoTitle', descKey: 'itemChinchiroAutoDesc' },
+      { id: 'chinchiro_boost10', perkField: 'boost10', amount: 3, cost: 50, maxRedemptions: 5, logType: 'chinchiroItemBuy',
+        titleKey: 'itemChinchiroBoost10Title', descKey: 'itemChinchiroBoost10Desc' },
+      { id: 'chinchiro_boost100', perkField: 'boost100', amount: 3, cost: 500, maxRedemptions: 5, logType: 'chinchiroItemBuy',
+        titleKey: 'itemChinchiroBoost100Title', descKey: 'itemChinchiroBoost100Desc' },
+    ],
+  },
 ];
 
 // サイト枠の開閉状態(再描画のたびに<details>を作り直すため、ここで覚えておく)
@@ -452,6 +469,19 @@ const MISSION_GROUPS = [
     ],
   },
 ];
+// UPチンチロのミッション(2026-12-06): 遊んだ回数(omikujiUsers.chinchiro.games)で達成を判定する特別枠
+MISSION_GROUPS.push({
+  siteKey: 'chinchiro',
+  siteNameKey: 'siteChinchiro',
+  headerBg: '#f3e5d0',
+  siteUrl: 'https://uko05.github.io/28_UpChinchiro/',
+  missions: [
+    { id: 'chinchiro_play1', reward: 50, unlimited: false, claimKey: 'chinchiroPlay1', requiresChinchiroGames: 1,
+      titleKey: 'missionChinchiroPlay1Title', descKey: 'missionChinchiroPlay1Desc' },
+    { id: 'chinchiro_play10', reward: 500, unlimited: false, claimKey: 'chinchiroPlay10', requiresChinchiroGames: 10,
+      titleKey: 'missionChinchiroPlay10Title', descKey: 'missionChinchiroPlay10Desc' },
+  ],
+});
 const missionOpenGroups = new Set(MISSION_GROUPS.map((g) => g.siteKey));
 
 // ===== i18n =====
@@ -508,6 +538,20 @@ const i18n = {
     itemAccountTitleRegularDesc: 'ゴールドレアリティの称号「うーこの部屋常連」を購入します。アカウント管理でいつでも設定できます。',
     itemAccountTitleUpChampionTitle: 'レジェンド称号「UP覇者」',
     itemAccountTitleUpChampionDesc: 'レジェンドレアリティの称号「UP覇者」を購入します。アカウント管理でいつでも設定できます。',
+    siteChinchiro: 'UPチンチロ',
+    itemChinchiroCustomRateTitle: 'カスタムレートを解放',
+    itemChinchiroCustomRateDesc: 'UPチンチロで、200〜500UP(100UP刻み)の卓を選べるようになります。入場ラインはレートの10倍です。',
+    itemChinchiroAutoTitle: 'オートモード(10試合)',
+    itemChinchiroAutoDesc: 'UPチンチロで、あなたの代わりにサイコロを自動で振ってくれる試合を10試合分もらえます(何回でも交換できます)。',
+    itemChinchiroBoost10Title: '排出率アップ(10UP卓・3試合)',
+    itemChinchiroBoost10Desc: 'UPチンチロの10UP卓で、あなたの振りでいい役が出やすくなる試合を3試合分もらえます(最大5回まで)。カスタムレートには適用されません。',
+    itemChinchiroBoost100Title: '排出率アップ(100UP卓・3試合)',
+    itemChinchiroBoost100Desc: 'UPチンチロの100UP卓で、あなたの振りでいい役が出やすくなる試合を3試合分もらえます(最大5回まで)。カスタムレートには適用されません。',
+    missionChinchiroPlay1Title: 'UPチンチロを1回遊ぼう',
+    missionChinchiroPlay1Desc: 'UPチンチロで1回(親が一周するまで)遊びます。',
+    missionChinchiroPlay10Title: 'UPチンチロを10回遊ぼう',
+    missionChinchiroPlay10Desc: 'UPチンチロで合計10回遊びます。',
+    chinchiroProgress: (now, goal) => `いま ${now}／${goal}回`,
     siteStorage: '画像保管庫',
     itemStorageExtraUploadTitle: '1日のアップロード上限 ＋1枚',
     itemStorageExtraUploadDesc: '画像保管庫の1日のアップロード上限を永続的に+1枚します(最大10回まで交換可能、合計で+10枚まで)。',
@@ -625,6 +669,20 @@ const i18n = {
     itemAccountTitleRegularDesc: 'Purchase the gold-rarity title "Room Regular" (うーこの部屋常連). Equip it anytime from Account Center.',
     itemAccountTitleUpChampionTitle: 'Legend Title: "UP Champion"',
     itemAccountTitleUpChampionDesc: 'Purchase the legend-rarity title "UP Champion" (UP覇者). Equip it anytime from Account Center.',
+    siteChinchiro: 'UP Chinchiro',
+    itemChinchiroCustomRateTitle: 'Unlock custom rates',
+    itemChinchiroCustomRateDesc: 'Lets you choose 200–500 UP tables (in steps of 100) in UP Chinchiro. The minimum UP to join is 10x the rate.',
+    itemChinchiroAutoTitle: 'Auto mode (10 games)',
+    itemChinchiroAutoDesc: 'Get 10 games in UP Chinchiro where the dice are thrown for you automatically (can be redeemed any number of times).',
+    itemChinchiroBoost10Title: 'Better odds (10 UP table, 3 games)',
+    itemChinchiroBoost10Desc: 'Get 3 games on the 10 UP table in UP Chinchiro where your throws make good hands more often (up to 5 times). Does not apply to custom rates.',
+    itemChinchiroBoost100Title: 'Better odds (100 UP table, 3 games)',
+    itemChinchiroBoost100Desc: 'Get 3 games on the 100 UP table in UP Chinchiro where your throws make good hands more often (up to 5 times). Does not apply to custom rates.',
+    missionChinchiroPlay1Title: 'Play UP Chinchiro once',
+    missionChinchiroPlay1Desc: 'Play one game of UP Chinchiro (until the dealer has gone around once).',
+    missionChinchiroPlay10Title: 'Play UP Chinchiro 10 times',
+    missionChinchiroPlay10Desc: 'Play 10 games of UP Chinchiro in total.',
+    chinchiroProgress: (now, goal) => `Now ${now}/${goal}`,
     siteStorage: 'Image Storage',
     itemStorageExtraUploadTitle: 'Daily upload limit +1',
     itemStorageExtraUploadDesc: 'Permanently adds +1 to Image Storage\'s daily upload limit (redeemable up to 10 times, for up to +10 total).',
@@ -740,6 +798,7 @@ let latestOmikujiAchievements = [];
 let latestMissionStats = {};
 let latestMissionsClaimed = {};
 let latestMissionsAchieved = {};
+let latestChinchiroGames = 0;   // UPチンチロで遊んだ回数(ミッションの判定用)
 
 function hasAllOmikujiAchievements() {
   return OMIKUJI_ACHIEVEMENTS.every((a) => latestOmikujiAchievements.includes(a.id));
@@ -752,11 +811,13 @@ function hasAllOmikujiAchievements() {
 // 特定の実績1つに固定している。理由はomikuji_ach_grand_skin_collectorの
 // 定義コメント参照)。
 function isMissionAchievedCached(mission) {
+  if (mission.requiresChinchiroGames) return latestChinchiroGames >= mission.requiresChinchiroGames;
   if (mission.requiresOmikujiAchievementId) return latestOmikujiAchievements.includes(mission.requiresOmikujiAchievementId);
   return !!latestMissionsAchieved[mission.claimKey];
 }
 // handleMissionClaimのトランザクション内で使う版(tx.get()した最新dataを見る)。
 function isMissionAchievedFromData(mission, data) {
+  if (mission.requiresChinchiroGames) return (Number(data.chinchiro?.games) || 0) >= mission.requiresChinchiroGames;
   if (mission.requiresOmikujiAchievementId) {
     const myAchievements = data.achievements || [];
     return myAchievements.includes(mission.requiresOmikujiAchievementId);
@@ -778,6 +839,7 @@ function startBalanceListener() {
     };
     latestMissionsClaimed = data.missionsClaimed || {};
     latestMissionsAchieved = data.missionsAchieved || {};
+    latestChinchiroGames = Number(data.chinchiro?.games) || 0;
     if (el) el.textContent = latestUkoPoints;
     renderSiteGroups();
     renderMissionGroups();
@@ -994,6 +1056,12 @@ function buildMissionCard(mission, siteUrl) {
     condition.className = 'item-desc item-condition';
     condition.textContent = t.conditionOmikujiSpecificAch(targetName);
     info.appendChild(condition);
+  }
+  if (mission.requiresChinchiroGames > 1) {
+    const prog = document.createElement('p');
+    prog.className = 'item-desc item-condition';
+    prog.textContent = t.chinchiroProgress(Math.min(latestChinchiroGames, mission.requiresChinchiroGames), mission.requiresChinchiroGames);
+    info.appendChild(prog);
   }
   card.appendChild(info);
 
