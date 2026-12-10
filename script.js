@@ -585,10 +585,11 @@ const i18n = {
     itemOmikujiGachaTicketTitle: 'ガチャ券 ×1',
     itemOmikujiGachaTicketDesc: '原神おみくじの裏面デザインガチャを1回引けるガチャ券と交換します(何回でも交換できます)。',
     itemOmikujiDupeFeedTitle: '持っている裏面も「みんなの結果」に（30日）',
-    itemOmikujiDupeFeedDesc: 'ガチャで持っている裏面を引いたときも、「みんなの結果」に1日5件まで流れるようになります（日本時間0時で切り替わり）。交換してから30日有効で、もう一度交換すると30日延びます。オン・オフはアカウント管理で切り替えられます。',
+    itemOmikujiDupeFeedDesc: 'ガチャで持っている裏面を引いたときも、「みんなの結果」に1日5件まで流れるようになります（日本時間0時で切り替わり）。交換してから30日有効で、期限が切れたらまた交換できます。オン・オフはアカウント管理で切り替えられます。',
     itemOmikujiDupeMilestoneTitle: '5枚ごとに「○枚目」を「みんなの結果」に',
     itemOmikujiDupeMilestoneDesc: '同じ裏面が5枚目・10枚目・15枚目…になったとき、「○枚目を入手しました！」として「みんなの結果」に流れるようになります（ずっと有効・一度きり）。オン・オフはアカウント管理で切り替えられます。',
     itemActiveUntil: (d) => `${d}まで有効`,
+    limitUntilExpired: '期限が切れたら、また交換できます',
     itemOmikujiListingLikeTitle: 'オークション出品へのいいねを解放',
     itemOmikujiListingLikeDesc: '「みんなの結果」に流れるオークション出品のお知らせにも、通常の結果と同じようにいいねできるようになります(永続的な効果です)。',
     itemOmikujiWishCrystalTitle: '願いの結晶',
@@ -721,10 +722,11 @@ const i18n = {
     itemOmikujiGachaTicketTitle: 'Gacha Ticket ×1',
     itemOmikujiGachaTicketDesc: 'Exchange for one gacha ticket to draw the Genshin Omikuji card-back gacha once (redeemable any number of times).',
     itemOmikujiDupeFeedTitle: 'Post owned backs to the feed (30 days)',
-    itemOmikujiDupeFeedDesc: 'When you draw a card back you already own, it is also posted to the feed, up to 5 per day (resets at 0:00 JST). Lasts 30 days; redeeming again adds 30 days. Turn it on/off in Account settings.',
+    itemOmikujiDupeFeedDesc: 'When you draw a card back you already own, it is also posted to the feed, up to 5 per day (resets at 0:00 JST). Lasts 30 days; you can redeem again after it expires. Turn it on/off in Account settings.',
     itemOmikujiDupeMilestoneTitle: 'Post every 5th copy to the feed',
     itemOmikujiDupeMilestoneDesc: 'When you get your 5th, 10th, 15th... copy of the same back, it is posted to the feed as "copy #N" (permanent, one-time). Turn it on/off in Account settings.',
     itemActiveUntil: (d) => `Active until ${d}`,
+    limitUntilExpired: 'You can redeem again after it expires',
     itemOmikujiListingLikeTitle: 'Unlock Auction Listing Likes',
     itemOmikujiListingLikeDesc: 'Lets you like auction listing posts on the "Everyone\'s Results" feed, just like regular results (permanent effect).',
     itemOmikujiWishCrystalTitle: 'Wish Crystal',
@@ -889,7 +891,10 @@ function buildItemCard(item, siteKey) {
   const redeemedCount = latestRedemptionCounts[item.id] || 0;
   const monthlyUsed = monthlyUsedFrom(latestMonthlyRedemptions, item.id);
   const monthlyReached = item.monthlyLimit != null && monthlyUsed >= item.monthlyLimit;
-  const limitReached = (item.maxRedemptions != null && redeemedCount >= item.maxRedemptions) || monthlyReached;
+  // 期限つきの品(showUntil)は、期限が切れるまで「交換済み」にする(2026-12-11 ユーザーの希望)
+  const activeUntilMs = item.showUntil ? ((siteKey === 'omikuji' ? latestOmikujiPerks : {})[item.perkField]?.toMillis?.() || 0) : 0;
+  const stillActive = activeUntilMs > Date.now();
+  const limitReached = (item.maxRedemptions != null && redeemedCount >= item.maxRedemptions) || monthlyReached || stillActive;
   const requirementMet = !item.requiresAllOmikujiAchievements || hasAllOmikujiAchievements();
 
   const cost = document.createElement('span');
@@ -1003,6 +1008,8 @@ function buildItemCard(item, siteKey) {
   limit.className = 'item-limit';
   if (monthlyReached) {
     limit.textContent = t.limitMonthlyReached;
+  } else if (stillActive) {
+    limit.textContent = t.limitUntilExpired;
   } else if (limitReached) {
     limit.textContent = t.limitReached;
   } else if (item.monthlyLimit != null) {
@@ -1268,6 +1275,9 @@ async function handleRedeem(item, siteKey, qty = 1) {
       const points = data.ukoPoints || 0;
       if (points < totalCost) throw new Error('INSUFFICIENT_POINTS');
 
+      if (item.showUntil && (data.sitePerks?.[siteKey]?.[item.perkField]?.toMillis?.() || 0) > Date.now()) {
+        throw new Error('STILL_ACTIVE');
+      }
       const redeemedCount = data.redemptionCounts?.[item.id] || 0;
       if (item.maxRedemptions != null && redeemedCount + effectiveQty > item.maxRedemptions) {
         throw new Error('REDEMPTION_LIMIT_REACHED');
@@ -1324,8 +1334,8 @@ async function handleRedeem(item, siteKey, qty = 1) {
       showToast(t.redeemNoUserDoc, true);
     } else if (e.message === 'INSUFFICIENT_POINTS') {
       showToast(t.redeemInsufficientPoints, true);
-    } else if (e.message === 'REDEMPTION_LIMIT_REACHED') {
-      showToast(t.redeemLimitReached, true);
+    } else if (e.message === 'REDEMPTION_LIMIT_REACHED' || e.message === 'STILL_ACTIVE') {
+      showToast(e.message === 'STILL_ACTIVE' ? t.limitUntilExpired : t.redeemLimitReached, true);
     } else if (e.message === 'MONTHLY_LIMIT_REACHED') {
       showToast(t.redeemMonthlyLimitReached, true);
     } else if (e.message === 'REQUIREMENT_NOT_MET') {
