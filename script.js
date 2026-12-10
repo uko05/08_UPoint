@@ -75,6 +75,28 @@ const SITE_GROUPS = [
         titleKey: 'itemOmikujiGachaTicketTitle',
         descKey: 'itemOmikujiGachaTicketDesc',
       },
+      // 持っている裏面もフィードに出す(2026-12-11)。おみくじ側は feed.js drawGachaTransaction。
+      // オン・オフはアカウント画面(omikujiUsers.feedSettings)
+      {
+        id: 'omikuji_dupe_feed_pass',
+        perkField: 'dupeFeedUntil',
+        perkType: 'timedBoost',
+        durationMs: 30 * 24 * 60 * 60 * 1000,
+        cost: 1000,
+        maxRedemptions: null,
+        showUntil: true,
+        titleKey: 'itemOmikujiDupeFeedTitle',
+        descKey: 'itemOmikujiDupeFeedDesc',
+      },
+      {
+        id: 'omikuji_dupe_feed_milestone',
+        perkField: 'dupeFeedMilestone',
+        perkType: 'flag',
+        cost: 800,
+        maxRedemptions: 1,
+        titleKey: 'itemOmikujiDupeMilestoneTitle',
+        descKey: 'itemOmikujiDupeMilestoneDesc',
+      },
       {
         id: 'omikuji_listing_like_unlock',
         perkField: 'listingLikeUnlocked',
@@ -562,6 +584,11 @@ const i18n = {
     itemGenshinRankingNationDesc: '原神推しキャラランキングで、元素別に加えて国別(モンド/璃月/稲妻/スメール/フォンテーヌ/ナタ/スネージナヤ/ノド＝クライ/その他)でもランキングを作れるようになります。',
     itemOmikujiGachaTicketTitle: 'ガチャ券 ×1',
     itemOmikujiGachaTicketDesc: '原神おみくじの裏面デザインガチャを1回引けるガチャ券と交換します(何回でも交換できます)。',
+    itemOmikujiDupeFeedTitle: '持っている裏面もフィードに（30日）',
+    itemOmikujiDupeFeedDesc: 'ガチャで持っている裏面を引いたときも、「みんなの結果」に1日5件まで流れるようになります（日本時間0時で切り替わり）。交換してから30日有効で、もう一度交換すると30日延びます。オン・オフはアカウント管理で切り替えられます。',
+    itemOmikujiDupeMilestoneTitle: '5枚ごとに「○枚目」をフィードに',
+    itemOmikujiDupeMilestoneDesc: '同じ裏面が5枚目・10枚目・15枚目…になったとき、「○枚目を入手しました！」として「みんなの結果」に流れるようになります（ずっと有効・一度きり）。オン・オフはアカウント管理で切り替えられます。',
+    itemActiveUntil: (d) => `${d}まで有効`,
     itemOmikujiListingLikeTitle: 'オークション出品へのいいねを解放',
     itemOmikujiListingLikeDesc: '「みんなの結果」に流れるオークション出品のお知らせにも、通常の結果と同じようにいいねできるようになります(永続的な効果です)。',
     itemOmikujiWishCrystalTitle: '願いの結晶',
@@ -693,6 +720,11 @@ const i18n = {
     itemGenshinRankingNationDesc: 'On Genshin Oshi Character Ranking, lets you build rankings by nation (Mondstadt/Liyue/Inazuma/Sumeru/Fontaine/Natlan/Snezhnaya/Nod-Krai/Other) in addition to by element.',
     itemOmikujiGachaTicketTitle: 'Gacha Ticket ×1',
     itemOmikujiGachaTicketDesc: 'Exchange for one gacha ticket to draw the Genshin Omikuji card-back gacha once (redeemable any number of times).',
+    itemOmikujiDupeFeedTitle: 'Post owned backs to the feed (30 days)',
+    itemOmikujiDupeFeedDesc: 'When you draw a card back you already own, it is also posted to the feed, up to 5 per day (resets at 0:00 JST). Lasts 30 days; redeeming again adds 30 days. Turn it on/off in Account settings.',
+    itemOmikujiDupeMilestoneTitle: 'Post every 5th copy to the feed',
+    itemOmikujiDupeMilestoneDesc: 'When you get your 5th, 10th, 15th... copy of the same back, it is posted to the feed as "copy #N" (permanent, one-time). Turn it on/off in Account settings.',
+    itemActiveUntil: (d) => `Active until ${d}`,
     itemOmikujiListingLikeTitle: 'Unlock Auction Listing Likes',
     itemOmikujiListingLikeDesc: 'Lets you like auction listing posts on the "Everyone\'s Results" feed, just like regular results (permanent effect).',
     itemOmikujiWishCrystalTitle: 'Wish Crystal',
@@ -798,6 +830,7 @@ let latestOmikujiAchievements = [];
 let latestMissionStats = {};
 let latestMissionsClaimed = {};
 let latestMissionsAchieved = {};
+let latestOmikujiPerks = {};     // sitePerks.omikuji(期限つきの品の「○まで有効」表示用)
 let latestChinchiroGames = 0;   // UPチンチロで遊んだ回数(ミッションの判定用)
 
 function hasAllOmikujiAchievements() {
@@ -840,6 +873,7 @@ function startBalanceListener() {
     latestMissionsClaimed = data.missionsClaimed || {};
     latestMissionsAchieved = data.missionsAchieved || {};
     latestChinchiroGames = Number(data.chinchiro?.games) || 0;
+    latestOmikujiPerks = data.sitePerks?.omikuji || {};
     if (el) el.textContent = latestUkoPoints;
     renderSiteGroups();
     renderMissionGroups();
@@ -879,6 +913,16 @@ function buildItemCard(item, siteKey) {
   desc.className = 'item-desc';
   desc.textContent = t[item.descKey];
   info.appendChild(desc);
+  if (item.showUntil) {
+    const untilMs = (siteKey === 'omikuji' ? latestOmikujiPerks : {})[item.perkField]?.toMillis?.() || 0;
+    if (untilMs > Date.now()) {
+      const d = new Date(untilMs);
+      const until = document.createElement('p');
+      until.className = 'item-desc item-condition';
+      until.textContent = t.itemActiveUntil(`${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+      info.appendChild(until);
+    }
+  }
   if (item.requiresAllOmikujiAchievements) {
     const have = OMIKUJI_ACHIEVEMENTS.filter((a) => latestOmikujiAchievements.includes(a.id)).length;
     const condition = document.createElement('p');
