@@ -584,9 +584,9 @@ const i18n = {
     itemGenshinRankingNationDesc: '原神推しキャラランキングで、元素別に加えて国別(モンド/璃月/稲妻/スメール/フォンテーヌ/ナタ/スネージナヤ/ノド＝クライ/その他)でもランキングを作れるようになります。',
     itemOmikujiGachaTicketTitle: 'ガチャ券 ×1',
     itemOmikujiGachaTicketDesc: '原神おみくじの裏面デザインガチャを1回引けるガチャ券と交換します(何回でも交換できます)。',
-    itemOmikujiDupeFeedTitle: '持っている裏面もフィードに（30日）',
+    itemOmikujiDupeFeedTitle: '持っている裏面も「みんなの結果」に（30日）',
     itemOmikujiDupeFeedDesc: 'ガチャで持っている裏面を引いたときも、「みんなの結果」に1日5件まで流れるようになります（日本時間0時で切り替わり）。交換してから30日有効で、もう一度交換すると30日延びます。オン・オフはアカウント管理で切り替えられます。',
-    itemOmikujiDupeMilestoneTitle: '5枚ごとに「○枚目」をフィードに',
+    itemOmikujiDupeMilestoneTitle: '5枚ごとに「○枚目」を「みんなの結果」に',
     itemOmikujiDupeMilestoneDesc: '同じ裏面が5枚目・10枚目・15枚目…になったとき、「○枚目を入手しました！」として「みんなの結果」に流れるようになります（ずっと有効・一度きり）。オン・オフはアカウント管理で切り替えられます。',
     itemActiveUntil: (d) => `${d}まで有効`,
     itemOmikujiListingLikeTitle: 'オークション出品へのいいねを解放',
@@ -1454,7 +1454,7 @@ function lotteryCountdown(el, closeMs, resultMs, en) {
       return `${en ? '' : '残り'}${p2(d)}${en ? 'd' : '日'} ${p2(h)}:${p2(m)}:${p2(sec)}（${lotteryFmt(target)}）`;
     };
     const line1 = now < closeMs ? `${en ? 'Sales close in' : '購入締め切りまで'} ${left(closeMs)}` : (en ? 'Sales closed' : '購入は締め切りました');
-    const line2 = now < resultMs ? `${en ? 'Results in' : '結果発表まで'} ${left(resultMs)}` : (en ? 'Results coming soon! Check the feed.' : 'まもなく発表！ フィードをチェック');
+    const line2 = now < resultMs ? `${en ? 'Results in' : '結果発表まで'} ${left(resultMs)}` : (en ? 'Results coming soon! Check "Everyone's results".' : 'まもなく発表！「みんなの結果」をチェック');
     el.innerHTML = `<span class="lottery-cd-close">${line1}</span><span class="lottery-cd-result">${line2}</span>`;
   };
   tick();
