@@ -145,6 +145,21 @@ const SITE_GROUPS = [
         descKey: 'itemOmikujiWishCrystalDesc',
       },
       {
+        // 継続のお守り(2026-12-30追加)。おみくじを引き忘れた日があっても、次に引いたときに
+        // 忘れた日数分を自動で使って連続日数をつなぐ(忘れた日は日数に足さない。14_GenshinOmikuji/streakGuard.js)。
+        // maxHold: 持っていられる個数の上限(sitePerks の今の個数 + 交換する数 がこれを超えると交換できない)。
+        id: 'omikuji_streak_guard',
+        perkField: 'streakGuards',
+        amount: 1,
+        cost: 500,
+        maxRedemptions: null,
+        monthlyLimit: 1,
+        maxHold: 3,
+        logType: 'streakGuardBuy',
+        titleKey: 'itemOmikujiStreakGuardTitle',
+        descKey: 'itemOmikujiStreakGuardDesc',
+      },
+      {
         id: 'omikuji_like_give_boost',
         perkField: 'likeGiveBoostUntil',
         perkType: 'timedBoost',
@@ -592,6 +607,11 @@ const i18n = {
     limitUntilExpired: '期限が切れたら、\nまた交換できます',
     itemOmikujiListingLikeTitle: 'オークション出品へのいいねを解放',
     itemOmikujiListingLikeDesc: '「みんなの結果」に流れるオークション出品のお知らせにも、通常の結果と同じようにいいねできるようになります(永続的な効果です)。',
+    itemOmikujiStreakGuardTitle: '継続のお守り',
+    itemOmikujiStreakGuardDesc: 'おみくじを引き忘れた日があっても、次に引いたときに自動で使われて連続日数がつながります(忘れた日の分は日数に足されません)。忘れた日数分を持っていないときは使われません。3個まで持てます。',
+    limitHoldReached: (max) => `持てるのは${max}個まで\n（使うとまた交換できます）`,
+    holdCount: (n, max) => `今 ${n}個 持っています（${max}個まで）`,
+    redeemHoldLimitReached: (max) => `持てるのは${max}個までです。`,
     itemOmikujiWishCrystalTitle: '願いの結晶',
     itemOmikujiWishCrystalDesc: 'おみくじの裏面図鑑で、好きな裏面デザインを1枚手に入れられる結晶です。持っている裏面も選べます(スタレ裏面は対象外)。結晶で手に入れた裏面はオークションに出品できません(ダブりの一括売却はできます)。',
     itemOmikujiNewBacksTitle: '新着裏面の帯',
@@ -729,6 +749,11 @@ const i18n = {
     limitUntilExpired: 'You can redeem again\nafter it expires',
     itemOmikujiListingLikeTitle: 'Unlock Auction Listing Likes',
     itemOmikujiListingLikeDesc: 'Lets you like auction listing posts on the "Everyone\'s Results" feed, just like regular results (permanent effect).',
+    itemOmikujiStreakGuardTitle: 'Streak Charm',
+    itemOmikujiStreakGuardDesc: 'If you forget to draw your omikuji, the charm is used automatically the next time you draw and your streak continues (the missed days are not added). It is not used if you do not have enough charms for the missed days. You can hold up to 3.',
+    limitHoldReached: (max) => `You can hold up to ${max}\n(use one to redeem again)`,
+    holdCount: (n, max) => `You have ${n} (max ${max})`,
+    redeemHoldLimitReached: (max) => `You can hold up to ${max}.`,
     itemOmikujiWishCrystalTitle: 'Wish Crystal',
     itemOmikujiWishCrystalDesc: 'Lets you get one card-back design of your choice from the omikuji card-back collection, even one you already own (Star Rail backs excluded). Card backs obtained this way cannot be listed on the auction (they can still be bulk-sold as duplicates).',
     itemOmikujiNewBacksTitle: 'New Card Backs Ticker',
@@ -894,7 +919,10 @@ function buildItemCard(item, siteKey) {
   // 期限つきの品(showUntil)は、期限が切れるまで「交換済み」にする(2026-12-11 ユーザーの希望)
   const activeUntilMs = item.showUntil ? ((siteKey === 'omikuji' ? latestOmikujiPerks : {})[item.perkField]?.toMillis?.() || 0) : 0;
   const stillActive = activeUntilMs > Date.now();
-  const limitReached = (item.maxRedemptions != null && redeemedCount >= item.maxRedemptions) || monthlyReached || stillActive;
+  // 持っていられる個数の上限(maxHold、2026-12-30追加。今はおみくじの品だけ)
+  const heldNow = item.maxHold != null ? Math.max(0, Number((siteKey === 'omikuji' ? latestOmikujiPerks : {})[item.perkField]) || 0) : 0;
+  const holdReached = item.maxHold != null && heldNow >= item.maxHold;
+  const limitReached = (item.maxRedemptions != null && redeemedCount >= item.maxRedemptions) || monthlyReached || stillActive || holdReached;
   const requirementMet = !item.requiresAllOmikujiAchievements || hasAllOmikujiAchievements();
 
   const cost = document.createElement('span');
@@ -928,6 +956,12 @@ function buildItemCard(item, siteKey) {
       info.appendChild(until);
     }
   }
+  if (item.maxHold != null) {
+    const held = document.createElement('p');
+    held.className = 'item-desc item-condition';
+    held.textContent = t.holdCount(heldNow, item.maxHold);
+    info.appendChild(held);
+  }
   if (item.requiresAllOmikujiAchievements) {
     const have = OMIKUJI_ACHIEVEMENTS.filter((a) => latestOmikujiAchievements.includes(a.id)).length;
     const condition = document.createElement('p');
@@ -950,6 +984,7 @@ function buildItemCard(item, siteKey) {
     const maxByBalance = Math.floor(latestUkoPoints / item.cost);
     let maxByLimit = item.maxRedemptions != null ? Math.max(0, item.maxRedemptions - redeemedCount) : Infinity;
     if (item.monthlyLimit != null) maxByLimit = Math.min(maxByLimit, Math.max(0, item.monthlyLimit - monthlyUsed));
+    if (item.maxHold != null) maxByLimit = Math.min(maxByLimit, Math.max(0, item.maxHold - heldNow));
     const maxQty = Math.max(0, Math.min(maxByBalance, maxByLimit));
     qty = Math.min(Math.max(redeemQtyByItemId.get(item.id) ?? 1, 1), Math.max(maxQty, 1));
     redeemQtyByItemId.set(item.id, qty);
@@ -1006,7 +1041,9 @@ function buildItemCard(item, siteKey) {
 
   const limit = document.createElement('p');
   limit.className = 'item-limit';
-  if (monthlyReached) {
+  if (holdReached) {
+    limit.textContent = t.limitHoldReached(item.maxHold);
+  } else if (monthlyReached) {
     limit.textContent = t.limitMonthlyReached;
   } else if (stillActive) {
     limit.textContent = t.limitUntilExpired;
@@ -1289,6 +1326,11 @@ async function handleRedeem(item, siteKey, qty = 1) {
         throw new Error('MONTHLY_LIMIT_REACHED');
       }
 
+      if (item.maxHold != null) {
+        const held = Number(data.sitePerks?.[siteKey]?.[item.perkField]) || 0;
+        if (held + item.amount * effectiveQty > item.maxHold) throw new Error('HOLD_LIMIT_REACHED');
+      }
+
       if (item.requiresAllOmikujiAchievements) {
         const myAchievements = data.achievements || [];
         const allDone = OMIKUJI_ACHIEVEMENTS.every((a) => myAchievements.includes(a.id));
@@ -1336,6 +1378,8 @@ async function handleRedeem(item, siteKey, qty = 1) {
       showToast(t.redeemInsufficientPoints, true);
     } else if (e.message === 'REDEMPTION_LIMIT_REACHED' || e.message === 'STILL_ACTIVE') {
       showToast(e.message === 'STILL_ACTIVE' ? t.limitUntilExpired : t.redeemLimitReached, true);
+    } else if (e.message === 'HOLD_LIMIT_REACHED') {
+      showToast(t.redeemHoldLimitReached(item.maxHold), true);
     } else if (e.message === 'MONTHLY_LIMIT_REACHED') {
       showToast(t.redeemMonthlyLimitReached, true);
     } else if (e.message === 'REQUIREMENT_NOT_MET') {
