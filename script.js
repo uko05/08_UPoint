@@ -151,7 +151,7 @@ const SITE_GROUPS = [
         id: 'omikuji_streak_guard',
         perkField: 'streakGuards',
         amount: 1,
-        cost: 500,
+        cost: 1000, // 2026-12-31: 500UP→1000UP
         maxRedemptions: null,
         monthlyLimit: 1,
         maxHold: 3,
